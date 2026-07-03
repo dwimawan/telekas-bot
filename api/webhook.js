@@ -70,11 +70,12 @@ async function processUpdate(update) {
   const { message } = update;
   const chatId = message.chat.id;
   const text = message.text || "";
+  const username = message.from?.username || "";
+  const senderName = username || message.from?.first_name || "Unknown";
 
   // ── FR-01: Security Whitelisting ──────────────────────────────────────────
   if (!isAllowed(chatId)) {
     console.warn(`[SECURITY] Blocked message from unauthorized chat_id: ${chatId}`);
-    // Diam saja, jangan balas — tidak perlu beri tahu bot ada di sini
     return;
   }
 
@@ -93,20 +94,18 @@ async function processUpdate(update) {
         return handleUndo(chatId);
 
       default:
-        // Command tidak dikenal
-        return; // Diam saja untuk command asing
+        return;
     }
   }
 
   // ── Text Message (Pencatatan Transaksi) ───────────────────────────────────
   if (text) {
-    return handleTextMessage(chatId, text);
+    return handleTextMessage(chatId, text, senderName);
   }
 
   // ── Tipe pesan lain (foto, stiker, dll) — Fase 2 ─────────────────────────
-  // Foto akan ditangani di Fase 2 (OCR Struk)
   if (message.photo) {
-    return; // Placeholder — akan diimplementasikan di Fase 2
+    return;
   }
 }
 
