@@ -23,6 +23,7 @@ test("storage failures return retryable status and retries cannot duplicate writ
   global.fetch = async (url, options) => {
     if (url.includes("api.telegram.org")) return new Response(JSON.stringify({ ok: true }));
     if (unavailable) return new Response("{}", { status: 503 });
+    if (url.includes("app_settings")) return new Response("[]");
     const row = JSON.parse(options.body);
     const key = `${row.telegram_bot_id}:${row.telegram_update_id}:${row.input_position}`;
     const duplicate = persisted.has(key);
@@ -44,6 +45,7 @@ test("notification failure after persistence retries without duplicating transac
   const persisted = new Set();
   let failConfirmation = true;
   global.fetch = async (url, options) => {
+    if (url.includes("app_settings")) return new Response("[]");
     const payload = JSON.parse(options.body);
     if (url.includes("api.telegram.org")) {
       if (failConfirmation && payload.text.includes("Transaksi Dicatat")) throw new Error("network failed");
@@ -67,6 +69,7 @@ test("batch preserves positions and partial writes across retry", async () => {
   let failSecond = true;
   const notifications = [];
   global.fetch = async (url, options) => {
+    if (url.includes("app_settings")) return new Response("[]");
     const payload = JSON.parse(options.body);
     if (url.includes("api.telegram.org")) { notifications.push(payload.text); return new Response(JSON.stringify({ ok: true })); }
     if (payload.input_position === 2 && failSecond) return new Response("{}", { status: 503 });
