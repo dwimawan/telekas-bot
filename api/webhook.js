@@ -25,6 +25,14 @@ async function handler(req, res) {
   if (req.method !== "POST") {
     return res.status(405).json({ error: "Method not allowed" });
   }
+  const secret = process.env.TELEGRAM_WEBHOOK_SECRET;
+  if (process.env.TRANSACTION_STORE === "supabase" && !secret) return res.status(503).json({ error: "Webhook configuration unavailable" });
+  if (secret) {
+    const supplied = req.headers["x-telegram-bot-api-secret-token"] || "";
+    const crypto = require("node:crypto");
+    if (typeof supplied !== "string" || Buffer.byteLength(supplied) !== Buffer.byteLength(secret) || !crypto.timingSafeEqual(Buffer.from(supplied), Buffer.from(secret))) return res.status(403).json({ error: "Forbidden" });
+  }
+  if (process.env.MIGRATION_PAUSED === "true") return res.status(503).json({ error: "Temporarily unavailable" });
 
   // Telegram selalu mengirim JSON, tapi jaga-jaga
   const update = req.body;
@@ -36,12 +44,12 @@ async function handler(req, res) {
   try {
     await processUpdate(update);
   } catch (err) {
-    // Log error tapi tetap return 200 ke Telegram
-    // Jika return non-200, Telegram akan retry terus-menerus
+    // Supabase writes are idempotent, so failed processing can safely retry.
     console.error("[WEBHOOK] Unhandled error:", err);
+    if (process.env.TRANSACTION_STORE === "supabase") return res.status(503).json({ error: "Processing failed; retry required" });
   }
 
-  // Selalu return 200 ke Telegram agar tidak ada retry spam
+  // Acknowledge only completed processing (legacy Sheets preserves its old ACK).
   return res.status(200).json({ ok: true });
 }
 
@@ -53,14 +61,14 @@ async function processUpdate(update) {
   // ── Callback Query (tombol inline keyboard) ───────────────────────────────
   if (update.callback_query) {
     const { id, from, data, message } = update.callback_query;
-    const chatId = from.id;
+    const chatId = message?.chat?.id;
 
     if (!isAllowed(chatId)) {
       console.warn(`[SECURITY] Blocked callback from chat_id: ${chatId}`);
       return;
     }
 
-    await handleCallbackQuery(chatId, data, message?.message_id);
+    await handleCallbackQuery(chatId, data, message?.message_id, { userId: from.id, chatId, updateId: update.update_id });
     return;
   }
 
@@ -72,6 +80,7 @@ async function processUpdate(update) {
   const text = message.text || "";
   const username = message.from?.username || "";
   const senderName = username || message.from?.first_name || "Unknown";
+  const context = { userId: message.from?.id, chatId, messageId: message.message_id, updateId: update.update_id, senderName };
 
   // ── FR-01: Security Whitelisting ──────────────────────────────────────────
   if (!isAllowed(chatId)) {
@@ -91,7 +100,7 @@ async function processUpdate(update) {
         return handleHelp(chatId);
 
       case "/undo":
-        return handleUndo(chatId);
+        return handleUndo(chatId, context);
 
       default:
         return;
@@ -100,7 +109,7 @@ async function processUpdate(update) {
 
   // ── Text Message (Pencatatan Transaksi) ───────────────────────────────────
   if (text) {
-    return handleTextMessage(chatId, text, senderName);
+    return handleTextMessage(chatId, text, senderName, context);
   }
 
   // ── Tipe pesan lain (foto, stiker, dll) — Fase 2 ─────────────────────────

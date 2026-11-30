@@ -250,3 +250,6 @@ TELEGRAM_TOKEN=xxx node scripts/set-webhook.js https://abc123def456.ngrok.io
 
 - **Fase 2:** OCR Struk via foto (Gemini Vision API)
 - **Fase 3:** Dashboard visual di Sheets + `/undo` by keyword + auto-kategorisasi lebih cerdas
+# Migrasi penyimpanan Supabase
+
+Implementasi Supabase tersedia melalui `TRANSACTION_STORE=supabase`. Sebelum aktivasi, ikuti [runbook migrasi](docs/MIGRATION-RUNBOOK.md) untuk server key, mapping Telegram, snapshot final, impor/reconcile, pengujian, dan cutover terkoordinasi dashboard-v2. Default runtime tetap Sheets selama persiapan. Migration SQL berada di `supabase/migrations/`; importer pada `scripts/migrate-transactions.js`. Jalankan `npm test` pada Node 24.

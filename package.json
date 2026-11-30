@@ -12,7 +12,9 @@
     "dev": "node server.js",
     "deploy": "vercel --prod",
     "check-webhook": "node scripts/check-webhook.js",
-    "set-webhook": "node scripts/set-webhook.js"
+    "set-webhook": "node scripts/set-webhook.js",
+    "test": "node --test test/*.test.js",
+    "migrate-transactions": "node scripts/migrate-transactions.js"
   },
   "dependencies": {
     "dotenv": "^16.6.1"

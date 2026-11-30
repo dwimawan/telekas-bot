@@ -4,6 +4,7 @@
 // Cek status webhook yang saat ini terdaftar di Telegram.
 // ─────────────────────────────────────────────────────────────────────────────
 
+require("dotenv").config();
 const token = process.env.TELEGRAM_TOKEN;
 
 if (!token) {

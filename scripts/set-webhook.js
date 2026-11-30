@@ -10,6 +10,7 @@
 //   TELEGRAM_TOKEN=xxx node scripts/set-webhook.js https://your-app.vercel.app
 // ─────────────────────────────────────────────────────────────────────────────
 
+require("dotenv").config();
 const token = process.env.TELEGRAM_TOKEN;
 const url = process.argv[2];
 
@@ -28,6 +29,7 @@ if (!url) {
 const webhookUrl = `${url.replace(/\/$/, "")}/api/webhook`;
 
 async function main() {
+  if (!process.env.TELEGRAM_WEBHOOK_SECRET) throw new Error("Set TELEGRAM_WEBHOOK_SECRET before registration");
   console.log(`\n📡 Mendaftarkan webhook ke Telegram...`);
   console.log(`   URL: ${webhookUrl}\n`);
 
@@ -38,7 +40,8 @@ async function main() {
     body: JSON.stringify({
       url: webhookUrl,
       allowed_updates: ["message", "callback_query"],
-      drop_pending_updates: true, // Bersihkan antrian lama
+      drop_pending_updates: false,
+      secret_token: process.env.TELEGRAM_WEBHOOK_SECRET,
     }),
   });
 

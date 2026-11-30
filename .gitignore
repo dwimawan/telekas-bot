@@ -44,3 +44,4 @@ TESTING_*.md
 .DS_Store
 git reset --soft HEAD~1
 *.bck
+migration-artifacts/
