@@ -44,6 +44,7 @@ const server = http.createServer(async (req, res) => {
         // Adapt dari VercelRequest ke Node request
         const mockReq = {
           method: "POST",
+          headers: req.headers,
           body: data,
         };
 
